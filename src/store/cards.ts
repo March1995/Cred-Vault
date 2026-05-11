@@ -1,11 +1,34 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { createCard, type Card } from '@/models/card'
+import { encrypt, decrypt } from '@/services/crypto'
+import { WebStorage } from '@/storage/web'
+
+const encryptedStorage = new WebStorage('cred-vault-data', ['cards'])
 
 export const useCardsStore = defineStore('cards', () => {
   const cards = ref<Card[]>([])
 
   const activeCards = computed(() => cards.value.filter(c => !c.isDeleted))
+
+  async function persist(): Promise<void> {
+    const { useAuthStore } = await import('./auth')
+    const authStore = useAuthStore()
+    if (!authStore.cryptoKey) return
+    const plaintext = JSON.stringify(cards.value)
+    const encrypted = await encrypt(plaintext, authStore.cryptoKey)
+    await encryptedStorage.put('cards', 'all', encrypted)
+  }
+
+  async function load(): Promise<void> {
+    const { useAuthStore } = await import('./auth')
+    const authStore = useAuthStore()
+    if (!authStore.cryptoKey) return
+    const encrypted = await encryptedStorage.get('cards', 'all') as { ciphertext: string; iv: string } | undefined
+    if (!encrypted) return
+    const plaintext = await decrypt(encrypted, authStore.cryptoKey)
+    cards.value = JSON.parse(plaintext)
+  }
 
   function addCard(input: {
     type: Card['type']
@@ -20,6 +43,7 @@ export const useCardsStore = defineStore('cards', () => {
   }): Card {
     const card = createCard(input)
     cards.value.push(card)
+    await persist()
     return card
   }
 
@@ -27,6 +51,7 @@ export const useCardsStore = defineStore('cards', () => {
     const index = cards.value.findIndex(c => c.id === id)
     if (index !== -1) {
       cards.value[index] = { ...cards.value[index], ...updates, updatedAt: Date.now() }
+      await persist()
     }
   }
 
@@ -35,6 +60,7 @@ export const useCardsStore = defineStore('cards', () => {
     if (card) {
       card.isDeleted = true
       card.updatedAt = Date.now()
+      await persist()
     }
   }
 
@@ -52,5 +78,5 @@ export const useCardsStore = defineStore('cards', () => {
     cards.value = data
   }
 
-  return { cards, activeCards, addCard, updateCard, deleteCard, searchCards, loadCards }
+  return { cards, activeCards, addCard, updateCard, deleteCard, searchCards, loadCards, load }
 })

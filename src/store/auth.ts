@@ -36,6 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
       const key = await deriveKey(password, authData.salt)
       cryptoKey.value = key
       isUnlocked.value = true
+      const { useCardsStore } = await import('./cards')
+      await useCardsStore().load()
       return true
     }
     return false
