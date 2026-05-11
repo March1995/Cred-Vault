@@ -30,7 +30,7 @@ export const useCardsStore = defineStore('cards', () => {
     cards.value = JSON.parse(plaintext)
   }
 
-  function addCard(input: {
+  async function addCard(input: {
     type: Card['type']
     name: string
     issuer: string
@@ -40,14 +40,14 @@ export const useCardsStore = defineStore('cards', () => {
     sensitiveFields?: string[]
     customFields?: Card['customFields']
     images?: Card['images']
-  }): Card {
+  }): Promise<Card> {
     const card = createCard(input)
     cards.value.push(card)
     await persist()
     return card
   }
 
-  function updateCard(id: string, updates: Partial<Card>): void {
+  async function updateCard(id: string, updates: Partial<Card>): Promise<void> {
     const index = cards.value.findIndex(c => c.id === id)
     if (index !== -1) {
       cards.value[index] = { ...cards.value[index], ...updates, updatedAt: Date.now() }
@@ -55,7 +55,7 @@ export const useCardsStore = defineStore('cards', () => {
     }
   }
 
-  function deleteCard(id: string): void {
+  async function deleteCard(id: string): Promise<void> {
     const card = cards.value.find(c => c.id === id)
     if (card) {
       card.isDeleted = true

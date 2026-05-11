@@ -48,7 +48,13 @@ const filteredCards = computed(() => {
     result = result.filter(c => c.type === selectedType.value)
   }
   if (searchQuery.value) {
-    result = store.searchCards(searchQuery.value)
+    const q = searchQuery.value.toLowerCase()
+    result = result.filter(
+      c =>
+        c.name.toLowerCase().includes(q) ||
+        c.issuer.toLowerCase().includes(q) ||
+        c.number.toLowerCase().includes(q),
+    )
   }
   return result
 })
