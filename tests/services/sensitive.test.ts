@@ -29,3 +29,29 @@ describe('getFieldDefinitions', () => {
     expect(defs).toEqual([])
   })
 })
+
+import { isSensitiveField, shouldWarnField } from '@/services/sensitive'
+
+describe('isSensitiveField', () => {
+  it('detects sensitive fields for bank card', () => {
+    expect(isSensitiveField(CardType.BANK_CARD, 'CVV')).toBe(true)
+    expect(isSensitiveField(CardType.BANK_CARD, 'number')).toBe(false)
+  })
+
+  it('returns false for OTHER type', () => {
+    expect(isSensitiveField(CardType.OTHER, 'any')).toBe(false)
+  })
+})
+
+describe('shouldWarnField', () => {
+  it('warns for sensitive fields', () => {
+    const result = shouldWarnField(CardType.BANK_CARD, 'CVV')
+    expect(result.shouldWarn).toBe(true)
+    expect(result.message).toContain('敏感')
+  })
+
+  it('does not warn for non-sensitive fields', () => {
+    const result = shouldWarnField(CardType.BANK_CARD, 'name')
+    expect(result.shouldWarn).toBe(false)
+  })
+})
