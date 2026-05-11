@@ -1,0 +1,14 @@
+{
+  "name": "Cred-Vault",
+  "appid": "__UNI__CRED_VAULT",
+  "description": "Card/Certificate management app",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "h5": {
+    "title": "Cred-Vault",
+    "router": {
+      "mode": "hash"
+    }
+  }
+}
