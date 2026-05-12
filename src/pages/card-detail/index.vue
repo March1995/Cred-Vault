@@ -21,6 +21,10 @@
         <text class="label">编号</text>
         <SensitiveField v-if="card.sensitiveFields.includes('number')" :value="card.number" />
         <text v-else class="value">{{ card.number }}</text>
+        <view class="copy-btns">
+          <text class="copy-btn" @tap="copyNumber">复制卡号</text>
+          <text class="copy-btn" @tap="copyFull">完整信息</text>
+        </view>
       </view>
       <view v-if="card.expiryDate" class="info-row">
         <text class="label">到期日期</text>
@@ -128,6 +132,14 @@ onShow(() => {
 
 function loadCard() {
   card.value = store.cards.find(c => c.id === cardId.value) ?? null
+}
+
+function copyNumber() {
+  if (card.value) uni.setClipboardData({ data: card.value.number })
+}
+
+function copyFull() {
+  if (card.value) uni.setClipboardData({ data: `${card.value.issuer} ${card.value.number}` })
 }
 
 function goToEdit() {
@@ -240,6 +252,20 @@ function previewImage(img: { data: string }) {
   color: #333;
   text-align: right;
   flex: 1;
+}
+.copy-btns {
+  display: flex;
+  flex-direction: row;
+  gap: 16rpx;
+  margin-left: 16rpx;
+  flex-shrink: 0;
+}
+.copy-btn {
+  font-size: 24rpx;
+  color: #007aff;
+  padding: 6rpx 16rpx;
+  border: 1rpx solid #007aff;
+  border-radius: 8rpx;
 }
 .tags {
   display: flex;

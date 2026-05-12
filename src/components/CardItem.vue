@@ -1,5 +1,5 @@
 <template>
-  <view class="card-item" @tap="$emit('tap')">
+  <view class="card-item" @tap="$emit('tap')" @longpress="showCopyMenu">
     <view class="card-mark"></view>
     <view class="card-icon">
       <text class="icon-text">{{ iconChar }}</text>
@@ -65,6 +65,19 @@ const statusClass = computed(() => {
 })
 
 const maskedNumber = computed(() => props.card.number)
+
+function showCopyMenu() {
+  uni.showActionSheet({
+    itemList: ['复制卡号', '复制完整信息'],
+    success: (res) => {
+      if (res.tapIndex === 0) {
+        uni.setClipboardData({ data: props.card.number })
+      } else if (res.tapIndex === 1) {
+        uni.setClipboardData({ data: `${props.card.issuer} ${props.card.number}` })
+      }
+    },
+  })
+}
 
 const isExpiringSoon = computed(() => {
   if (!props.card.expiryDate) return false
