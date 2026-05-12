@@ -169,8 +169,9 @@ const isExpiringSoon = computed(() => {
   position: absolute;
   right: 0;
   top: 0;
-  padding: 8rpx 18rpx;
-  border-radius: 0 8rpx 0 12rpx;
+  padding: 4rpx 10rpx;
+  border-radius: 999rpx;
+  margin: 16rpx 16rpx 0 0;
 }
 .status-frozen { background: #e6f2ff; }
 .status-disabled { background: #fff3e0; }
@@ -178,6 +179,7 @@ const isExpiringSoon = computed(() => {
 .corner-status-text {
   font-size: 20rpx;
   font-weight: 700;
+  color: inherit;
 }
 .status-frozen .corner-status-text { color: #007aff; }
 .status-disabled .corner-status-text { color: #f57c00; }
@@ -200,8 +202,8 @@ const isExpiringSoon = computed(() => {
   margin-top: 8rpx;
   align-self: flex-start;
   background: #fff0d2;
-  padding: 4rpx 12rpx;
-  border-radius: 6rpx;
+  padding: 4rpx 10rpx;
+  border-radius: 999rpx;
 }
 .expiry-text {
   font-size: 20rpx;
