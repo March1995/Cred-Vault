@@ -13,11 +13,13 @@
       <text class="card-issuer">{{ card.issuer || '未填写签发机构' }}</text>
       <text class="card-number">{{ maskedNumber }}</text>
     </view>
-    <view v-if="status && status !== '正常'" class="status-badge" :class="statusClass">
-      <text class="status-text">{{ status }}</text>
-    </view>
-    <view v-if="isExpiringSoon" class="expiry-badge">
-      <text class="expiry-text">即将到期</text>
+    <view v-if="hasRightBadge" class="right-badges">
+      <view v-if="status && status !== '正常'" class="status-badge" :class="statusClass">
+        <text class="status-text">{{ status }}</text>
+      </view>
+      <view v-if="isExpiringSoon" class="expiry-badge">
+        <text class="expiry-text">即将到期</text>
+      </view>
     </view>
   </view>
 </template>
@@ -86,6 +88,10 @@ const isExpiringSoon = computed(() => {
   const thirtyDays = 30 * 24 * 60 * 60 * 1000
   return expiry - now < thirtyDays && expiry > now
 })
+
+const hasRightBadge = computed(() =>
+  (status.value && status.value !== '正常') || isExpiringSoon.value,
+)
 </script>
 
 <style scoped>
@@ -164,11 +170,17 @@ const isExpiringSoon = computed(() => {
   font-size: 20rpx;
   font-weight: 700;
 }
-.status-badge {
+.right-badges {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+  margin-left: 12rpx;
+}
+.status-badge {
   padding: 6rpx 14rpx;
-  border-radius: 999rpx;
-  margin-left: 8rpx;
+  border-radius: 8rpx;
 }
 .status-frozen { background: #e6f2ff; }
 .status-disabled { background: #fff3e0; }
@@ -195,11 +207,9 @@ const isExpiringSoon = computed(() => {
   font-weight: 700;
 }
 .expiry-badge {
-  flex-shrink: 0;
   background: #fff0d2;
-  padding: 8rpx 14rpx;
-  border-radius: 999rpx;
-  margin-left: 12rpx;
+  padding: 6rpx 14rpx;
+  border-radius: 8rpx;
 }
 .expiry-text {
   font-size: 22rpx;
