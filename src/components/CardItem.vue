@@ -1,6 +1,9 @@
 <template>
   <view class="card-item" @tap="$emit('tap')" @longpress="showCopyMenu">
     <view class="card-mark"></view>
+    <view v-if="status && status !== '正常'" class="corner-status" :class="statusClass">
+      <text class="corner-status-text">{{ status }}</text>
+    </view>
     <view class="card-icon">
       <text class="icon-text">{{ iconChar }}</text>
     </view>
@@ -12,12 +15,7 @@
       </view>
       <text class="card-issuer">{{ card.issuer || '未填写签发机构' }}</text>
       <text class="card-number">{{ maskedNumber }}</text>
-    </view>
-    <view v-if="hasRightBadge" class="right-badges">
-      <view v-if="status && status !== '正常'" class="status-badge" :class="statusClass">
-        <text class="status-text">{{ status }}</text>
-      </view>
-      <view v-if="isExpiringSoon" class="expiry-badge">
+      <view v-if="isExpiringSoon" class="expiry-tag">
         <text class="expiry-text">即将到期</text>
       </view>
     </view>
@@ -88,10 +86,6 @@ const isExpiringSoon = computed(() => {
   const thirtyDays = 30 * 24 * 60 * 60 * 1000
   return expiry - now < thirtyDays && expiry > now
 })
-
-const hasRightBadge = computed(() =>
-  (status.value && status.value !== '正常') || isExpiringSoon.value,
-)
 </script>
 
 <style scoped>
@@ -146,7 +140,6 @@ const hasRightBadge = computed(() =>
   gap: 12rpx;
 }
 .card-name {
-  flex: 1;
   font-size: 31rpx;
   font-weight: 800;
   color: #17231d;
@@ -161,6 +154,7 @@ const hasRightBadge = computed(() =>
   color: #244e3f;
   font-size: 20rpx;
   font-weight: 700;
+  flex-shrink: 0;
 }
 .card-sub-type {
   padding: 4rpx 10rpx;
@@ -169,29 +163,25 @@ const hasRightBadge = computed(() =>
   color: #f7d37b;
   font-size: 20rpx;
   font-weight: 700;
-}
-.right-badges {
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8rpx;
-  margin-left: 12rpx;
 }
-.status-badge {
-  padding: 6rpx 14rpx;
-  border-radius: 8rpx;
+.corner-status {
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 8rpx 18rpx;
+  border-radius: 0 8rpx 0 12rpx;
 }
 .status-frozen { background: #e6f2ff; }
 .status-disabled { background: #fff3e0; }
 .status-cancelled { background: #ffe6e6; }
-.status-badge .status-text {
+.corner-status-text {
   font-size: 20rpx;
   font-weight: 700;
 }
-.status-frozen .status-text { color: #007aff; }
-.status-disabled .status-text { color: #f57c00; }
-.status-cancelled .status-text { color: #ff3b30; }
+.status-frozen .corner-status-text { color: #007aff; }
+.status-disabled .corner-status-text { color: #f57c00; }
+.status-cancelled .corner-status-text { color: #ff3b30; }
 .card-issuer {
   font-size: 26rpx;
   color: #657269;
@@ -206,13 +196,15 @@ const hasRightBadge = computed(() =>
   margin-top: 6rpx;
   font-weight: 700;
 }
-.expiry-badge {
+.expiry-tag {
+  margin-top: 8rpx;
+  align-self: flex-start;
   background: #fff0d2;
-  padding: 6rpx 14rpx;
-  border-radius: 8rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
 }
 .expiry-text {
-  font-size: 22rpx;
+  font-size: 20rpx;
   font-weight: 700;
   color: #9a5125;
 }
