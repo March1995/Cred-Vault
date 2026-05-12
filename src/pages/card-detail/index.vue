@@ -37,7 +37,7 @@
     <view v-if="card.customFields.length" class="custom-section">
       <text class="section-title">自定义字段</text>
       <view v-for="field in card.customFields" :key="field.key" class="info-row">
-        <text class="label">{{ field.key }}</text>
+        <text class="label">{{ getFieldLabel(field.key) }}</text>
         <SensitiveField v-if="field.isSensitive" :value="field.value" />
         <text v-else class="value">{{ field.value }}</text>
       </view>
@@ -69,6 +69,7 @@ import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useCardsStore } from '@/store/cards'
 import { CardType, type Card } from '@/models/card'
+import { getFieldDefinitions } from '@/config/card-schemas'
 import SensitiveField from '@/components/SensitiveField.vue'
 
 const store = useCardsStore()
@@ -88,6 +89,13 @@ const typeLabels: Record<string, string> = {
 }
 
 const typeLabel = computed(() => card.value ? typeLabels[card.value.type] ?? '其他' : '')
+
+function getFieldLabel(key: string): string {
+  if (!card.value) return key
+  const defs = getFieldDefinitions(card.value.type)
+  const def = defs.find(d => d.key === key)
+  return def?.label ?? key
+}
 
 const subType = computed(() => {
   if (!card.value || card.value.type !== CardType.BANK_CARD) return ''
