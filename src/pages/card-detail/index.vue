@@ -2,7 +2,14 @@
   <view class="detail-page" v-if="card">
     <view class="header">
       <text class="name">{{ card.name }}</text>
-      <text class="type-badge">{{ typeLabel }}</text>
+      <view class="header-badges">
+        <text class="type-badge">{{ typeLabel }}</text>
+        <text v-if="subType" class="sub-type-badge">{{ subType }}</text>
+      </view>
+    </view>
+
+    <view v-if="status && status !== '正常'" class="status-banner" :class="statusClass">
+      <text class="status-text">{{ status }}</text>
     </view>
 
     <view class="info-section">
@@ -82,6 +89,24 @@ const typeLabels: Record<string, string> = {
 
 const typeLabel = computed(() => card.value ? typeLabels[card.value.type] ?? '其他' : '')
 
+const subType = computed(() => {
+  if (!card.value || card.value.type !== CardType.BANK_CARD) return ''
+  return card.value.customFields.find(f => f.key === 'bankCardSubType')?.value ?? ''
+})
+
+const status = computed(() => {
+  if (!card.value || card.value.type !== CardType.BANK_CARD) return ''
+  return card.value.customFields.find(f => f.key === 'status')?.value ?? ''
+})
+
+const statusClass = computed(() => {
+  const s = status.value
+  if (s === '冻结') return 'status-frozen'
+  if (s === '停用') return 'status-disabled'
+  if (s === '注销') return 'status-cancelled'
+  return ''
+})
+
 onLoad((options) => {
   const id = options?.id
   if (id) {
@@ -131,6 +156,34 @@ function previewImage(img: { data: string }) {
   border-radius: 16rpx;
   margin-bottom: 24rpx;
 }
+.header-badges {
+  display: flex;
+  flex-direction: row;
+  gap: 12rpx;
+}
+.sub-type-badge {
+  font-size: 24rpx;
+  color: #f7d37b;
+  background: #17231d;
+  padding: 8rpx 20rpx;
+  border-radius: 8rpx;
+}
+.status-banner {
+  padding: 16rpx 24rpx;
+  border-radius: 12rpx;
+  margin-bottom: 24rpx;
+  text-align: center;
+}
+.status-frozen { background: #e6f2ff; }
+.status-disabled { background: #fff3e0; }
+.status-cancelled { background: #ffe6e6; }
+.status-text {
+  font-size: 28rpx;
+  font-weight: bold;
+}
+.status-frozen .status-text { color: #007aff; }
+.status-disabled .status-text { color: #f57c00; }
+.status-cancelled .status-text { color: #ff3b30; }
 .name {
   font-size: 36rpx;
   font-weight: bold;

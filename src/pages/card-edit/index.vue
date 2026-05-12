@@ -82,7 +82,20 @@
       <text class="section-title">自定义字段</text>
       <view v-for="field in typeFields" :key="field.key" class="form-row">
         <text class="form-label">{{ field.label }}</text>
+        <picker
+          v-if="field.type === 'select' && field.options"
+          :range="field.options"
+          @change="(e: any) => typeFieldValues[field.key] = field.options![e.detail.value]"
+        >
+          <view class="picker-value">
+            <text :class="typeFieldValues[field.key] ? '' : 'placeholder'">
+              {{ typeFieldValues[field.key] || field.placeholder || '请选择' }}
+            </text>
+            <text class="picker-arrow">&#x25BC;</text>
+          </view>
+        </picker>
         <input
+          v-else
           v-model="typeFieldValues[field.key]"
           class="form-input"
           :placeholder="field.placeholder || ''"

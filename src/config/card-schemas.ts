@@ -5,6 +5,8 @@ export interface FieldDefinition {
   label: string
   isSensitive: boolean
   placeholder?: string
+  type?: 'text' | 'select'
+  options?: string[]
 }
 
 interface CardSchema {
@@ -17,6 +19,8 @@ const schemas: Partial<Record<CardType, CardSchema>> = {
     fields: [
       { key: 'name', label: '卡片名称', isSensitive: false, placeholder: '如：工商银行储蓄卡' },
       { key: 'issuer', label: '发卡银行', isSensitive: false },
+      { key: 'bankCardSubType', label: '卡种', isSensitive: false, type: 'select', options: ['储蓄卡', '信用卡'] },
+      { key: 'status', label: '状态', isSensitive: false, type: 'select', options: ['正常', '冻结', '停用', '注销'] },
       { key: 'number', label: '卡号', isSensitive: false },
       { key: 'expiryDate', label: '有效期', isSensitive: false, placeholder: 'MM/YY' },
       { key: 'CVV', label: 'CVV', isSensitive: true, placeholder: '建议不存储' },
