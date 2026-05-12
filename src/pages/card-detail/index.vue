@@ -66,7 +66,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useCardsStore } from '@/store/cards'
 import { CardType, type Card } from '@/models/card'
 import { getFieldDefinitions } from '@/config/card-schemas'
@@ -115,12 +115,20 @@ const statusClass = computed(() => {
   return ''
 })
 
+const cardId = ref('')
+
 onLoad((options) => {
-  const id = options?.id
-  if (id) {
-    card.value = store.cards.find(c => c.id === id) ?? null
-  }
+  cardId.value = options?.id ?? ''
+  loadCard()
 })
+
+onShow(() => {
+  if (cardId.value) loadCard()
+})
+
+function loadCard() {
+  card.value = store.cards.find(c => c.id === cardId.value) ?? null
+}
 
 function goToEdit() {
   if (card.value) {
