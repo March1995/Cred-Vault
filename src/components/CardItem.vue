@@ -64,11 +64,7 @@ const statusClass = computed(() => {
   return ''
 })
 
-const maskedNumber = computed(() => {
-  const n = props.card.number
-  if (n.length <= 4) return n
-  return '****' + n.slice(-4)
-})
+const maskedNumber = computed(() => props.card.number)
 
 const isExpiringSoon = computed(() => {
   if (!props.card.expiryDate) return false
