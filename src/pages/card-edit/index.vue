@@ -268,15 +268,20 @@ function onImageRemove(index: number) {
   imageBase64List.value.splice(index, 1)
 }
 
-// Load card for editing
+// Load card for editing or OCR prefill
 onLoad((options) => {
-  const id = options?.id
+  if (!options) return
+  const id = options.id
   if (id) {
     editId.value = id
     const card = store.cards.find((c) => c.id === id)
     if (card) {
       loadCardData(card)
     }
+  } else if (options.number) {
+    // Prefill from OCR result
+    if (options.number) form.value.number = decodeURIComponent(options.number)
+    if (options.expiryDate) form.value.expiryDate = decodeURIComponent(options.expiryDate)
   }
 })
 
