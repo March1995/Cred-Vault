@@ -1,5 +1,9 @@
 <template>
   <view class="home-page">
+    <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <text class="app-header-title">Cred-Vault</text>
+      <ScanButton />
+    </view>
     <view class="hero">
       <view class="hero-copy">
         <text class="eyebrow">Private Credential Desk</text>
@@ -7,10 +11,6 @@
         <text class="greeting-sub">个人与小型企业的卡片、证照和编号保险箱</text>
       </view>
       <view class="hero-right">
-        <view class="scan-btn" @tap="scanCard">
-          <text class="scan-icon">📷</text>
-          <text class="scan-label">拍照识别</text>
-        </view>
         <view class="vault-panel">
           <text class="vault-label">安全凭证</text>
           <text class="vault-count">{{ totalCards }}</text>
@@ -63,19 +63,8 @@
       />
     </view>
 
-    <view class="nav-bar">
-      <view class="nav-item" @tap="goToList">
-        <text class="nav-icon">□</text>
-        <text class="nav-label">我的卡片</text>
-      </view>
-      <view class="nav-item" @tap="goToAdd">
-        <text class="nav-icon nav-icon-primary">＋</text>
-        <text class="nav-label">添加卡片</text>
-      </view>
-      <view class="nav-item" @tap="goToSettings">
-        <text class="nav-icon">◇</text>
-        <text class="nav-label">设置</text>
-      </view>
+    <view class="nav-bar-slot">
+      <BottomNav />
     </view>
   </view>
 </template>
@@ -86,13 +75,14 @@ import { onShow } from '@dcloudio/uni-app'
 import { useCardsStore } from '@/store/cards'
 import { useAuthStore } from '@/store/auth'
 import { CardType } from '@/models/card'
-import { useOCR } from '@/composables/useOCR'
 import CardItem from '@/components/CardItem.vue'
+import ScanButton from '@/components/ScanButton.vue'
+import BottomNav from '@/components/BottomNav.vue'
 
 const cardsStore = useCardsStore()
 const authStore = useAuthStore()
-const { isProcessing, recognize } = useOCR()
-const scanStatus = ref('')
+
+const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 0
 
 const typeLabels: Record<string, string> = {
   [CardType.BANK_CARD]: '银行卡',
@@ -155,47 +145,6 @@ function goToDetail(id: string) {
   uni.navigateTo({ url: `/pages/card-detail/index?id=${id}` })
 }
 
-function goToList() {
-  uni.navigateTo({ url: '/pages/card-list/index' })
-}
-
-function goToAdd() {
-  uni.navigateTo({ url: '/pages/card-edit/index' })
-}
-
-function goToSettings() {
-  uni.navigateTo({ url: '/pages/settings/index' })
-}
-
-function scanCard() {
-  uni.chooseImage({
-    count: 1,
-    sizeType: ['compressed'],
-    sourceType: ['album', 'camera'],
-    success: async (res) => {
-      const path = res.tempFilePaths[0]
-      scanStatus.value = '正在识别...'
-      uni.getFileSystemManager().readFile({
-        filePath: path,
-        encoding: 'base64',
-        success: async (readRes) => {
-          const result = await recognize(readRes.data as string)
-          scanStatus.value = ''
-          if (result && result.fields.length > 0) {
-            const params: string[] = []
-            for (const field of result.fields) {
-              params.push(`${field.key}=${encodeURIComponent(field.value)}`)
-            }
-            uni.navigateTo({ url: `/pages/card-edit/index?${params.join('&')}` })
-          } else {
-            uni.showToast({ title: '未能识别卡证信息', icon: 'none' })
-          }
-        },
-      })
-    },
-  })
-}
-
 onShow(() => {
   if (!authStore.isUnlocked) {
     uni.redirectTo({ url: '/pages/unlock/index' })
@@ -210,6 +159,27 @@ onShow(() => {
     radial-gradient(circle at 8% 6%, rgba(211, 177, 103, 0.24), transparent 28%),
     linear-gradient(180deg, #f4efe5 0%, #edf1ea 42%, #f7f6f0 100%);
   padding-bottom: 172rpx;
+  color: #17231d;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 32rpx;
+  padding-right: 24rpx;
+  padding-bottom: 12rpx;
+  min-height: 88rpx;
+  background: rgba(244, 239, 229, 0.92);
+  backdrop-filter: blur(8px);
+}
+.app-header-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
   color: #17231d;
 }
 .hero {
@@ -268,24 +238,6 @@ onShow(() => {
   align-items: flex-end;
   gap: 16rpx;
 }
-.scan-btn {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8rpx;
-  padding: 12rpx 20rpx;
-  border-radius: 999rpx;
-  background: #17231d;
-  box-shadow: 0 8rpx 20rpx rgba(22, 35, 28, 0.18);
-}
-.scan-icon {
-  font-size: 28rpx;
-}
-.scan-label {
-  font-size: 22rpx;
-  font-weight: 700;
-  color: #f7d37b;
-}
 .vault-panel {
   position: relative;
   z-index: 1;
@@ -312,6 +264,12 @@ onShow(() => {
 }
 .stats-section, .expiring-section, .recent-section {
   padding: 18rpx 24rpx 8rpx;
+}
+.recent-section {
+  padding: 18rpx 0 8rpx;
+}
+.recent-section .section-heading {
+  margin: 6rpx 32rpx 18rpx;
 }
 .section-heading {
   display: flex;
@@ -398,45 +356,5 @@ onShow(() => {
   font-size: 22rpx;
   font-weight: 700;
   text-align: center;
-}
-.nav-bar {
-  position: fixed;
-  bottom: 28rpx;
-  left: 24rpx;
-  right: 24rpx;
-  height: 116rpx;
-  background: rgba(18, 35, 27, 0.94);
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-around;
-  border-radius: 8rpx;
-  box-shadow: 0 22rpx 50rpx rgba(18, 35, 27, 0.22);
-}
-.nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 150rpx;
-}
-.nav-icon {
-  width: 44rpx;
-  height: 44rpx;
-  border-radius: 8rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.38);
-  color: #f7f3e8;
-  font-size: 30rpx;
-  line-height: 42rpx;
-  text-align: center;
-}
-.nav-icon-primary {
-  background: #f7d37b;
-  border-color: #f7d37b;
-  color: #17231d;
-}
-.nav-label {
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.74);
-  margin-top: 8rpx;
 }
 </style>

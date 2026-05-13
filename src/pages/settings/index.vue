@@ -1,5 +1,14 @@
 <template>
   <view class="settings-page">
+    <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <text class="app-header-title">设置</text>
+    </view>
+
+    <view class="page-intro">
+      <text class="eyebrow">Preferences</text>
+      <text class="page-title">设置</text>
+    </view>
+
     <view class="settings-group">
       <text class="group-title">安全</text>
       <view class="setting-item" @tap="changePassword">
@@ -53,6 +62,8 @@
         <text class="setting-arrow">›</text>
       </view>
     </view>
+
+    <BottomNav />
   </view>
 </template>
 
@@ -60,9 +71,12 @@
 import { ref } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import { useCardsStore } from '@/store/cards'
+import BottomNav from '@/components/BottomNav.vue'
 
 const authStore = useAuthStore()
 const cardsStore = useCardsStore()
+
+const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 0
 
 const ocrEngineNames = ['本地引擎', '百度 OCR', 'Google Vision']
 const currentOCREngine = ref('本地引擎')
@@ -149,50 +163,104 @@ function lockApp() {
 <style scoped>
 .settings-page {
   min-height: 100vh;
-  background: #f5f5f5;
+  background:
+    radial-gradient(circle at 8% 6%, rgba(211, 177, 103, 0.24), transparent 28%),
+    linear-gradient(180deg, #f4efe5 0%, #edf1ea 42%, #f7f6f0 100%);
+  padding-bottom: 172rpx;
+  color: #17231d;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 32rpx;
+  padding-right: 24rpx;
+  padding-bottom: 12rpx;
+  min-height: 88rpx;
+  background: rgba(244, 239, 229, 0.92);
+  backdrop-filter: blur(8px);
+}
+.app-header-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  color: #17231d;
+}
+.page-intro {
+  padding: 32rpx 32rpx 22rpx;
+  display: flex;
+  flex-direction: column;
+}
+.eyebrow {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #7c5f25;
+  text-transform: uppercase;
+  margin-bottom: 10rpx;
+}
+.page-title {
+  font-size: 52rpx;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #12231b;
 }
 .settings-group {
-  background: #fff;
-  border-radius: 16rpx;
-  margin: 24rpx;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1rpx solid rgba(33, 54, 44, 0.08);
+  border-radius: 8rpx;
+  margin: 0 24rpx 18rpx;
   padding: 0 24rpx;
+  box-shadow: 0 16rpx 36rpx rgba(42, 55, 45, 0.08);
 }
 .group-title {
-  font-size: 24rpx;
-  color: #999;
-  padding: 24rpx 0 8rpx;
+  display: block;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #7c5f25;
+  text-transform: uppercase;
+  letter-spacing: 1rpx;
+  padding: 22rpx 0 6rpx;
 }
 .setting-item {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 28rpx 0;
-  border-bottom: 1rpx solid #f5f5f5;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid rgba(33, 54, 44, 0.08);
 }
 .setting-item:last-child {
   border-bottom: none;
 }
 .setting-label {
-  font-size: 30rpx;
-  color: #333;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #17231d;
 }
 .setting-value {
-  font-size: 28rpx;
-  color: #007aff;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #244e3f;
 }
 .setting-arrow {
-  font-size: 36rpx;
-  color: #ccc;
+  font-size: 32rpx;
+  color: #99a59c;
 }
 .setting-input {
   flex: 1;
   text-align: right;
-  font-size: 28rpx;
-  color: #333;
+  font-size: 26rpx;
+  color: #17231d;
   margin-left: 24rpx;
 }
 .setting-item.danger .setting-label {
-  color: #e74c3c;
+  color: #b75e2b;
+}
+.setting-item.danger .setting-arrow {
+  color: #b75e2b;
 }
 </style>

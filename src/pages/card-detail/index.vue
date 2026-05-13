@@ -1,5 +1,12 @@
 <template>
   <view class="detail-page" v-if="card">
+    <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="app-header-left">
+        <text class="back-btn" @tap="goBack">‹</text>
+        <text class="app-header-title">卡片详情</text>
+      </view>
+    </view>
+
     <view class="header">
       <text class="name">{{ card.name }}</text>
       <view class="header-badges">
@@ -50,14 +57,21 @@
     <view v-if="card.images.length" class="image-section">
       <text class="section-title">照片</text>
       <scroll-view scroll-x class="image-scroll">
-        <image
-          v-for="img in card.images"
+        <view
+          v-for="(img, index) in card.images"
           :key="img.id"
-          :src="'data:image/jpeg;base64,' + img.thumbnail"
-          class="card-image"
-          mode="aspectFit"
-          @tap="previewImage(img)"
-        />
+          class="image-item"
+        >
+          <image
+            :src="'data:image/jpeg;base64,' + img.thumbnail"
+            class="card-image"
+            mode="aspectFit"
+            @tap="previewImage(index)"
+          />
+          <view class="image-download" @tap.stop="downloadOne(index)">
+            <text class="image-download-text">下载</text>
+          </view>
+        </view>
       </scroll-view>
     </view>
 
@@ -65,6 +79,8 @@
       <button class="btn edit-btn" @tap="goToEdit">编辑</button>
       <button class="btn delete-btn" @tap="handleDelete">删除</button>
     </view>
+
+    <BottomNav />
   </view>
 </template>
 
@@ -75,9 +91,13 @@ import { useCardsStore } from '@/store/cards'
 import { CardType, type Card } from '@/models/card'
 import { getFieldDefinitions } from '@/config/card-schemas'
 import SensitiveField from '@/components/SensitiveField.vue'
+import BottomNav from '@/components/BottomNav.vue'
+import { downloadImage } from '@/services/image-download'
 
 const store = useCardsStore()
 const card = ref<Card | null>(null)
+
+const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 0
 
 const typeLabels: Record<string, string> = {
   [CardType.BANK_CARD]: '银行卡',
@@ -161,74 +181,140 @@ function handleDelete() {
   })
 }
 
-function previewImage(img: { data: string }) {
+function previewImage(index: number) {
+  if (!card.value) return
+  const urls = card.value.images.map((img) => `data:image/jpeg;base64,${img.data}`)
+  if (!urls.length) return
   uni.previewImage({
-    urls: [`data:image/jpeg;base64,${img.data}`],
+    urls,
+    current: urls[index],
+  })
+}
+
+function downloadOne(index: number) {
+  if (!card.value) return
+  const img = card.value.images[index]
+  if (!img) return
+  const base = `${card.value.name || 'card'}-${index + 1}`
+  downloadImage(img.data, base)
+}
+
+function goBack() {
+  uni.navigateBack({
+    fail: () => uni.redirectTo({ url: '/pages/card-list/index' }),
   })
 }
 </script>
 
 <style scoped>
 .detail-page {
-  padding: 24rpx;
-  background: #f5f5f5;
   min-height: 100vh;
+  background:
+    radial-gradient(circle at 8% 6%, rgba(211, 177, 103, 0.24), transparent 28%),
+    linear-gradient(180deg, #f4efe5 0%, #edf1ea 42%, #f7f6f0 100%);
+  padding-bottom: 180rpx;
+  color: #17231d;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  padding-bottom: 12rpx;
+  min-height: 88rpx;
+  background: rgba(244, 239, 229, 0.92);
+  backdrop-filter: blur(8px);
+}
+.app-header-left {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8rpx;
+}
+.back-btn {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 50rpx;
+  text-align: center;
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #17231d;
+}
+.app-header-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  color: #17231d;
 }
 .header {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  padding: 32rpx 24rpx;
-  border-radius: 16rpx;
-  margin-bottom: 24rpx;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1rpx solid rgba(33, 54, 44, 0.08);
+  padding: 28rpx 24rpx;
+  border-radius: 8rpx;
+  margin: 24rpx;
+  box-shadow: 0 16rpx 36rpx rgba(42, 55, 45, 0.08);
 }
 .header-badges {
   display: flex;
   flex-direction: row;
   gap: 12rpx;
 }
+.name {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #12231b;
+}
+.type-badge {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #244e3f;
+  background: rgba(36, 78, 63, 0.1);
+  border: 1rpx solid rgba(36, 78, 63, 0.18);
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+}
 .sub-type-badge {
-  font-size: 24rpx;
+  font-size: 22rpx;
+  font-weight: 700;
   color: #f7d37b;
   background: #17231d;
-  padding: 8rpx 20rpx;
-  border-radius: 8rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
 }
 .status-banner {
   padding: 16rpx 24rpx;
-  border-radius: 12rpx;
-  margin-bottom: 24rpx;
+  border-radius: 8rpx;
+  margin: 0 24rpx 18rpx;
   text-align: center;
 }
-.status-frozen { background: #e6f2ff; }
-.status-disabled { background: #fff3e0; }
-.status-cancelled { background: #ffe6e6; }
+.status-frozen { background: rgba(36, 78, 63, 0.12); border: 1rpx solid rgba(36, 78, 63, 0.24); }
+.status-disabled { background: #fff7e7; border: 1rpx solid rgba(188, 119, 32, 0.24); }
+.status-cancelled { background: #f7e8de; border: 1rpx solid rgba(183, 94, 43, 0.28); }
 .status-text {
-  font-size: 28rpx;
-  font-weight: bold;
+  font-size: 26rpx;
+  font-weight: 800;
 }
-.status-frozen .status-text { color: #007aff; }
-.status-disabled .status-text { color: #f57c00; }
-.status-cancelled .status-text { color: #ff3b30; }
-.name {
-  font-size: 36rpx;
-  font-weight: bold;
-  color: #333;
-}
-.type-badge {
-  font-size: 24rpx;
-  color: #007aff;
-  background: #e6f2ff;
-  padding: 8rpx 20rpx;
+.status-frozen .status-text { color: #244e3f; }
+.status-disabled .status-text { color: #9b6a29; }
+.status-cancelled .status-text { color: #b75e2b; }
+.info-section,
+.custom-section,
+.image-section {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1rpx solid rgba(33, 54, 44, 0.08);
   border-radius: 8rpx;
-}
-.info-section {
-  background: #fff;
-  border-radius: 16rpx;
   padding: 24rpx;
-  margin-bottom: 24rpx;
+  margin: 0 24rpx 18rpx;
+  box-shadow: 0 16rpx 36rpx rgba(42, 55, 45, 0.08);
 }
 .info-row {
   display: flex;
@@ -236,100 +322,116 @@ function previewImage(img: { data: string }) {
   align-items: center;
   justify-content: space-between;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #f0f0f0;
+  border-bottom: 1rpx solid rgba(33, 54, 44, 0.08);
 }
 .info-row:last-child {
   border-bottom: none;
 }
 .label {
-  font-size: 28rpx;
-  color: #999;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #526159;
   flex-shrink: 0;
   margin-right: 24rpx;
 }
 .value {
   font-size: 28rpx;
-  color: #333;
+  color: #17231d;
   text-align: right;
   flex: 1;
 }
 .copy-btns {
   display: flex;
   flex-direction: row;
-  gap: 16rpx;
+  gap: 12rpx;
   margin-left: 16rpx;
   flex-shrink: 0;
 }
 .copy-btn {
-  font-size: 24rpx;
-  color: #007aff;
-  padding: 6rpx 16rpx;
-  border: 1rpx solid #007aff;
-  border-radius: 8rpx;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #244e3f;
+  padding: 8rpx 16rpx;
+  border: 1rpx solid rgba(36, 78, 63, 0.36);
+  border-radius: 999rpx;
 }
 .tags {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 12rpx;
+  gap: 10rpx;
 }
 .tag {
-  font-size: 24rpx;
-  color: #007aff;
-  background: #e6f2ff;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #244e3f;
+  background: rgba(36, 78, 63, 0.1);
+  border: 1rpx solid rgba(36, 78, 63, 0.18);
   padding: 6rpx 16rpx;
-  border-radius: 8rpx;
-}
-.custom-section {
-  background: #fff;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  margin-bottom: 24rpx;
+  border-radius: 999rpx;
 }
 .section-title {
-  font-size: 30rpx;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 16rpx;
-}
-.image-section {
-  background: #fff;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  margin-bottom: 24rpx;
+  display: block;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #7c5f25;
+  text-transform: uppercase;
+  letter-spacing: 1rpx;
+  margin-bottom: 14rpx;
 }
 .image-scroll {
   white-space: nowrap;
 }
+.image-item {
+  position: relative;
+  display: inline-block;
+  margin-right: 16rpx;
+  vertical-align: top;
+}
 .card-image {
   width: 200rpx;
   height: 200rpx;
-  border-radius: 12rpx;
-  margin-right: 16rpx;
-  display: inline-block;
+  border-radius: 8rpx;
+  display: block;
+}
+.image-download {
+  position: absolute;
+  right: 8rpx;
+  bottom: 8rpx;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+}
+.image-download-text {
+  color: #f7d37b;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
 }
 .actions {
   display: flex;
   flex-direction: row;
-  gap: 24rpx;
-  margin-top: 16rpx;
+  gap: 18rpx;
+  padding: 6rpx 24rpx 12rpx;
 }
 .btn {
   flex: 1;
-  font-size: 30rpx;
-  border-radius: 12rpx;
-  padding: 20rpx 0;
+  font-size: 28rpx;
+  font-weight: 700;
+  border-radius: 8rpx;
+  padding: 22rpx 0;
   text-align: center;
   border: none;
 }
 .edit-btn {
-  background: #007aff;
-  color: #fff;
+  background: #17231d;
+  color: #f7d37b;
+  box-shadow: 0 18rpx 42rpx rgba(18, 35, 27, 0.26);
 }
 .delete-btn {
-  background: #fff;
-  color: #ff3b30;
-  border: 2rpx solid #ff3b30;
+  background: transparent;
+  color: #b75e2b;
+  border: 2rpx solid #b75e2b;
 }
 </style>

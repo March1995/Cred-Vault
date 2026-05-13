@@ -1,11 +1,11 @@
 {
   "pages": [
     { "path": "pages/unlock/index", "style": { "navigationStyle": "custom" } },
-    { "path": "pages/home/index", "style": { "navigationBarTitleText": "Cred-Vault" } },
-    { "path": "pages/card-list/index", "style": { "navigationBarTitleText": "我的卡片" } },
-    { "path": "pages/card-detail/index", "style": { "navigationBarTitleText": "卡片详情" } },
-    { "path": "pages/card-edit/index", "style": { "navigationBarTitleText": "编辑卡片" } },
-    { "path": "pages/settings/index", "style": { "navigationBarTitleText": "设置" } }
+    { "path": "pages/home/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/card-list/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/card-detail/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/card-edit/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/settings/index", "style": { "navigationStyle": "custom" } }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",

@@ -1,5 +1,17 @@
 <template>
   <view class="edit-page">
+    <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="app-header-left">
+        <text class="back-btn" @tap="goBack">‹</text>
+        <text class="app-header-title">{{ editId ? '编辑卡片' : '添加卡片' }}</text>
+      </view>
+    </view>
+
+    <view class="page-intro">
+      <text class="eyebrow">{{ editId ? 'Edit Credential' : 'New Credential' }}</text>
+      <text class="page-title">{{ editId ? '编辑卡片' : '添加卡片' }}</text>
+    </view>
+
     <!-- Type Picker -->
     <view class="form-section">
       <text class="section-title">卡片类型</text>
@@ -128,10 +140,11 @@
     <view class="form-section">
       <text class="section-title">照片</text>
       <ImageUploader
-        :images="imagePreviews"
+        :images="imageList"
         :maxCount="9"
         @add="onImageAdd"
         @remove="onImageRemove"
+        @preview="onImagePreview"
       />
     </view>
 
@@ -148,6 +161,8 @@
         <button class="modal-btn" @tap="showWarning = false">我知道了</button>
       </view>
     </view>
+
+    <BottomNav />
   </view>
 </template>
 
@@ -155,12 +170,15 @@
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useCardsStore } from '@/store/cards'
-import { CardType, type Card } from '@/models/card'
+import { CardType, type Card, type CardImage } from '@/models/card'
 import { getFieldDefinitions } from '@/config/card-schemas'
 import { shouldWarnField } from '@/services/sensitive'
 import ImageUploader from '@/components/ImageUploader.vue'
+import BottomNav from '@/components/BottomNav.vue'
 
 const store = useCardsStore()
+
+const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 0
 
 // Edit mode state
 const editId = ref<string | null>(null)
@@ -178,7 +196,7 @@ const form = ref({
 const tagInput = ref('')
 const typeFieldValues = ref<Record<string, string>>({})
 const extraFields = ref<{ key: string; value: string; isSensitive: boolean }[]>([])
-const imageBase64List = ref<string[]>([])
+const imageList = ref<CardImage[]>([])
 
 // Warning modal state
 const showWarning = ref(false)
@@ -208,16 +226,13 @@ function onTypeChange(e: any) {
   const index = e.detail.value as number
   const newType = typeValues[index]
   form.value.type = newType
-  // Reset type-specific field values when type changes
   typeFieldValues.value = {}
 }
 
-// Expiry date picker
 function onExpiryChange(e: any) {
   form.value.expiryDate = e.detail.value as string
 }
 
-// Tags
 function addTag() {
   const tag = tagInput.value.trim()
   if (tag && !form.value.tags.includes(tag)) {
@@ -230,14 +245,12 @@ function removeTag(index: number) {
   form.value.tags.splice(index, 1)
 }
 
-// Type-specific custom fields
 const typeFields = computed(() => {
   return getFieldDefinitions(form.value.type).filter(
     (f) => !['name', 'issuer', 'number', 'expiryDate'].includes(f.key),
   )
 })
 
-// Extra custom fields
 function addExtraField() {
   extraFields.value.push({ key: '', value: '', isSensitive: false })
 }
@@ -246,7 +259,6 @@ function removeExtraField(index: number) {
   extraFields.value.splice(index, 1)
 }
 
-// Sensitive field warning
 function checkSensitive(fieldKey: string) {
   const result = shouldWarnField(form.value.type, fieldKey)
   if (result.shouldWarn) {
@@ -255,20 +267,25 @@ function checkSensitive(fieldKey: string) {
   }
 }
 
-// Image upload
-const imagePreviews = computed(() =>
-  imageBase64List.value.map((b64) => `data:image/jpeg;base64,${b64}`),
-)
-
-function onImageAdd(base64: string) {
-  imageBase64List.value.push(base64)
+function onImageAdd(img: CardImage) {
+  imageList.value.push(img)
 }
 
 function onImageRemove(index: number) {
-  imageBase64List.value.splice(index, 1)
+  imageList.value.splice(index, 1)
 }
 
-// Load card for editing or OCR prefill
+function onImagePreview(index: number) {
+  const urls = imageList.value.map(
+    (img) => `data:image/jpeg;base64,${img.data}`,
+  )
+  if (!urls.length) return
+  uni.previewImage({
+    urls,
+    current: urls[index],
+  })
+}
+
 onLoad((options) => {
   if (!options) return
   const id = options.id
@@ -279,7 +296,6 @@ onLoad((options) => {
       loadCardData(card)
     }
   } else if (options.number) {
-    // Prefill from OCR result
     if (options.number) form.value.number = decodeURIComponent(options.number)
     if (options.expiryDate) form.value.expiryDate = decodeURIComponent(options.expiryDate)
   }
@@ -293,7 +309,6 @@ function loadCardData(card: Card) {
   form.value.expiryDate = card.expiryDate ?? ''
   form.value.tags = [...card.tags]
 
-  // Restore type-specific custom field values
   for (const cf of card.customFields) {
     const isTypeField = typeFields.value.some((f) => f.key === cf.key)
     if (isTypeField) {
@@ -307,11 +322,9 @@ function loadCardData(card: Card) {
     }
   }
 
-  // Restore images
-  imageBase64List.value = card.images.map((img) => img.data)
+  imageList.value = card.images.map((img) => ({ ...img }))
 }
 
-// Save
 function save() {
   const name = form.value.name.trim()
   const number = form.value.number.trim()
@@ -325,7 +338,6 @@ function save() {
     return
   }
 
-  // Build customFields from type-specific fields
   const customFields: { key: string; value: string; isSensitive: boolean }[] = []
   for (const field of typeFields.value) {
     const val = typeFieldValues.value[field.key]?.trim()
@@ -338,7 +350,6 @@ function save() {
     }
   }
 
-  // Add extra custom fields
   for (const ef of extraFields.value) {
     if (ef.key.trim() && ef.value.trim()) {
       customFields.push({
@@ -349,19 +360,9 @@ function save() {
     }
   }
 
-  // Extract sensitiveFields from customFields
   const sensitiveFields = customFields.filter((f) => f.isSensitive).map((f) => f.key)
 
-  // Build images array
-  const existingCard = editId.value ? store.cards.find((c) => c.id === editId.value) : null
-  const images = imageBase64List.value.map((data, index) => ({
-    id: existingCard && index < existingCard.images.length
-      ? existingCard.images[index].id
-      : `${Date.now()}-${index}`,
-    data,
-    thumbnail: data,
-    createdAt: Date.now(),
-  }))
+  const images = imageList.value.map((img) => ({ ...img }))
 
   if (editId.value) {
     store.updateCard(editId.value, {
@@ -389,49 +390,117 @@ function save() {
     })
   }
 
-  uni.navigateBack()
+  uni.redirectTo({ url: '/pages/card-list/index' })
+}
+
+function goBack() {
+  uni.navigateBack({
+    fail: () => uni.redirectTo({ url: '/pages/card-list/index' }),
+  })
 }
 </script>
 
 <style scoped>
 .edit-page {
-  padding: 24rpx;
-  background: #f5f5f5;
   min-height: 100vh;
-  padding-bottom: 180rpx;
+  background:
+    radial-gradient(circle at 8% 6%, rgba(211, 177, 103, 0.24), transparent 28%),
+    linear-gradient(180deg, #f4efe5 0%, #edf1ea 42%, #f7f6f0 100%);
+  padding-bottom: 200rpx;
+  color: #17231d;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  padding-bottom: 12rpx;
+  min-height: 88rpx;
+  background: rgba(244, 239, 229, 0.92);
+  backdrop-filter: blur(8px);
+}
+.app-header-left {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8rpx;
+}
+.back-btn {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 50rpx;
+  text-align: center;
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #17231d;
+}
+.app-header-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+  color: #17231d;
+}
+.page-intro {
+  padding: 32rpx 32rpx 22rpx;
+  display: flex;
+  flex-direction: column;
+}
+.eyebrow {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #7c5f25;
+  text-transform: uppercase;
+  margin-bottom: 10rpx;
+}
+.page-title {
+  font-size: 52rpx;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #12231b;
 }
 .form-section {
-  background: #fff;
-  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1rpx solid rgba(33, 54, 44, 0.08);
+  border-radius: 8rpx;
   padding: 24rpx;
-  margin-bottom: 24rpx;
+  margin: 0 24rpx 18rpx;
+  box-shadow: 0 16rpx 36rpx rgba(42, 55, 45, 0.08);
 }
 .section-title {
-  font-size: 30rpx;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 16rpx;
+  display: block;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #7c5f25;
+  text-transform: uppercase;
+  letter-spacing: 1rpx;
+  margin-bottom: 14rpx;
 }
 .form-row {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 16rpx 0;
-  border-bottom: 1rpx solid #f0f0f0;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid rgba(33, 54, 44, 0.08);
 }
 .form-row:last-child {
   border-bottom: none;
 }
 .form-label {
-  font-size: 28rpx;
-  color: #666;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #526159;
   width: 160rpx;
   flex-shrink: 0;
 }
 .form-input {
   flex: 1;
   font-size: 28rpx;
-  color: #333;
+  color: #17231d;
   text-align: right;
 }
 .picker-value {
@@ -439,15 +508,15 @@ function save() {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 16rpx 0;
+  padding: 14rpx 0;
 }
 .picker-arrow {
   font-size: 20rpx;
-  color: #999;
+  color: #99a59c;
   margin-left: 8rpx;
 }
 .placeholder {
-  color: #ccc;
+  color: #b6bcb3;
 }
 /* Tags */
 .tags-container {
@@ -458,13 +527,15 @@ function save() {
   margin-bottom: 12rpx;
 }
 .tag-item {
-  background: #e6f2ff;
-  padding: 8rpx 20rpx;
-  border-radius: 8rpx;
+  background: rgba(36, 78, 63, 0.1);
+  border: 1rpx solid rgba(36, 78, 63, 0.18);
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
 }
 .tag-text {
-  font-size: 24rpx;
-  color: #007aff;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #244e3f;
 }
 /* Extra custom fields */
 .extra-row {
@@ -472,34 +543,35 @@ function save() {
   flex-direction: row;
   align-items: center;
   gap: 12rpx;
-  margin-bottom: 16rpx;
+  margin-bottom: 14rpx;
 }
 .extra-input {
   flex: 1;
   font-size: 26rpx;
-  color: #333;
-  padding: 12rpx 16rpx;
-  background: #f8f8f8;
+  color: #17231d;
+  padding: 14rpx 18rpx;
+  background: rgba(244, 239, 229, 0.6);
+  border: 1rpx solid rgba(33, 54, 44, 0.08);
   border-radius: 8rpx;
 }
 .sensitive-toggle {
-  padding: 8rpx 16rpx;
-  border-radius: 8rpx;
   flex-shrink: 0;
 }
 .toggle-on {
-  font-size: 24rpx;
-  color: #ff3b30;
-  background: #ffe6e6;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #fff7e7;
+  background: #b75e2b;
   padding: 8rpx 16rpx;
-  border-radius: 8rpx;
+  border-radius: 999rpx;
 }
 .toggle-off {
-  font-size: 24rpx;
-  color: #999;
-  background: #f0f0f0;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #526159;
+  background: rgba(33, 54, 44, 0.08);
   padding: 8rpx 16rpx;
-  border-radius: 8rpx;
+  border-radius: 999rpx;
 }
 .remove-extra {
   width: 48rpx;
@@ -511,33 +583,36 @@ function save() {
 }
 .remove-extra-text {
   font-size: 36rpx;
-  color: #ff3b30;
+  color: #b75e2b;
 }
 .add-extra {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16rpx 0;
-  border: 2rpx dashed #ccc;
+  padding: 18rpx 0;
+  border: 2rpx dashed rgba(33, 54, 44, 0.24);
   border-radius: 8rpx;
 }
 .add-extra-text {
-  font-size: 28rpx;
-  color: #007aff;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #244e3f;
 }
 /* Actions */
 .actions {
-  padding: 32rpx 0;
+  padding: 12rpx 24rpx 24rpx;
 }
 .save-btn {
   width: 100%;
-  background: #007aff;
-  color: #fff;
-  font-size: 32rpx;
-  border-radius: 12rpx;
+  background: #17231d;
+  color: #f7d37b;
+  font-size: 30rpx;
+  font-weight: 700;
+  border-radius: 8rpx;
   padding: 24rpx 0;
   text-align: center;
   border: none;
+  box-shadow: 0 18rpx 42rpx rgba(18, 35, 27, 0.26);
 }
 /* Warning Modal */
 .modal-mask {
@@ -546,7 +621,7 @@ function save() {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(18, 35, 27, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -554,32 +629,35 @@ function save() {
 }
 .modal-content {
   width: 560rpx;
-  background: #fff;
-  border-radius: 24rpx;
-  padding: 48rpx 40rpx;
+  background: #f7f6f0;
+  border: 1rpx solid rgba(33, 54, 44, 0.12);
+  border-radius: 8rpx;
+  padding: 44rpx 36rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
+  box-shadow: 0 28rpx 56rpx rgba(22, 35, 28, 0.2);
 }
 .modal-title {
-  font-size: 34rpx;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 24rpx;
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #17231d;
+  margin-bottom: 18rpx;
 }
 .modal-text {
-  font-size: 28rpx;
-  color: #666;
+  font-size: 26rpx;
+  color: #526159;
   text-align: center;
-  margin-bottom: 40rpx;
+  margin-bottom: 32rpx;
   line-height: 1.6;
 }
 .modal-btn {
-  background: #007aff;
-  color: #fff;
-  font-size: 30rpx;
-  border-radius: 12rpx;
-  padding: 16rpx 64rpx;
+  background: #17231d;
+  color: #f7d37b;
+  font-size: 28rpx;
+  font-weight: 700;
+  border-radius: 8rpx;
+  padding: 16rpx 56rpx;
   text-align: center;
   border: none;
 }
