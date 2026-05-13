@@ -2,7 +2,7 @@
   <view class="edit-page">
     <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="app-header-left">
-        <text class="back-btn" @tap="goBack">‹</text>
+        <text v-if="canGoBack" class="back-btn" @tap="goBack">‹</text>
         <text class="app-header-title">{{ editId ? '编辑卡片' : '添加卡片' }}</text>
       </view>
     </view>
@@ -182,6 +182,7 @@ const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 0
 
 // Edit mode state
 const editId = ref<string | null>(null)
+const canGoBack = ref(false)
 
 // Form state
 const form = ref({
@@ -287,6 +288,7 @@ function onImagePreview(index: number) {
 }
 
 onLoad((options) => {
+  canGoBack.value = getCurrentPages().length > 1
   if (!options) return
   const id = options.id
   if (id) {
