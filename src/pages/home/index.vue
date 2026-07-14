@@ -31,12 +31,20 @@
       </view>
       <view class="stats-grid">
         <view v-for="stat in stats" :key="stat.type" class="stat-card">
-          <text class="stat-count">{{ stat.count }}</text>
-          <text class="stat-label">{{ stat.label }}</text>
+          <view class="stat-accent" :style="{ background: stat.accent }"></view>
+          <view class="stat-card-inner">
+            <text class="stat-icon">{{ stat.icon }}</text>
+            <text class="stat-count">{{ stat.count }}</text>
+            <text class="stat-label">{{ stat.label }}</text>
+          </view>
         </view>
         <view v-if="stats.length === 0" class="stat-card stat-card-empty">
-          <text class="stat-count">0</text>
-          <text class="stat-label">等待添加</text>
+          <view class="stat-accent" style="background: linear-gradient(135deg, #8d9b8e, #6b7a6e)"></view>
+          <view class="stat-card-inner">
+            <text class="stat-icon">📄</text>
+            <text class="stat-count">0</text>
+            <text class="stat-label">等待添加</text>
+          </view>
         </view>
       </view>
     </view>
@@ -101,6 +109,32 @@ const typeLabels: Record<string, string> = {
   [CardType.OTHER]: '其他',
 }
 
+const typeIcons: Record<string, string> = {
+  [CardType.BANK_CARD]: '💳',
+  [CardType.MEMBER_CARD]: '🏷️',
+  [CardType.ID_CARD]: '🪪',
+  [CardType.PASSPORT]: '🛂',
+  [CardType.DRIVER_LICENSE]: '🚗',
+  [CardType.HEALTH_INS]: '🏥',
+  [CardType.SOCIAL_SECURITY]: '📋',
+  [CardType.ACCESS]: '🔑',
+  [CardType.TRANSIT]: '🚌',
+  [CardType.OTHER]: '📄',
+}
+
+const typeAccent: Record<string, string> = {
+  [CardType.BANK_CARD]: 'linear-gradient(135deg, #5b8cb8, #3d6a94)',
+  [CardType.MEMBER_CARD]: 'linear-gradient(135deg, #c8953e, #a07028)',
+  [CardType.ID_CARD]: 'linear-gradient(135deg, #5a9e6f, #3d7a50)',
+  [CardType.PASSPORT]: 'linear-gradient(135deg, #3b5998, #274078)',
+  [CardType.DRIVER_LICENSE]: 'linear-gradient(135deg, #d4775e, #b05840)',
+  [CardType.HEALTH_INS]: 'linear-gradient(135deg, #4db6ac, #2d8c82)',
+  [CardType.SOCIAL_SECURITY]: 'linear-gradient(135deg, #7e8fa6, #5c6d84)',
+  [CardType.ACCESS]: 'linear-gradient(135deg, #6c5b7b, #4e3d5e)',
+  [CardType.TRANSIT]: 'linear-gradient(135deg, #c06c84, #9e4c64)',
+  [CardType.OTHER]: 'linear-gradient(135deg, #8d9b8e, #6b7a6e)',
+}
+
 const stats = computed(() => {
   const counts: Record<string, number> = {}
   for (const card of cardsStore.activeCards) {
@@ -110,6 +144,8 @@ const stats = computed(() => {
     type,
     label: typeLabels[type] ?? '其他',
     count,
+    icon: typeIcons[type] ?? '📄',
+    accent: typeAccent[type] ?? 'linear-gradient(135deg, #8d9b8e, #6b7a6e)',
   }))
 })
 
@@ -340,23 +376,47 @@ onShow(() => {
 .stats-grid {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 16rpx;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.stats-grid::-webkit-scrollbar {
+  display: none;
 }
 .stat-card {
+  position: relative;
   background: rgba(255, 255, 255, 0.78);
   border: 1rpx solid rgba(33, 54, 44, 0.08);
   border-radius: 8rpx;
-  padding: 26rpx 20rpx;
-  width: calc(33.33% - 12rpx);
+  overflow: hidden;
+  min-width: 200rpx;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  flex-shrink: 0;
   box-sizing: border-box;
   box-shadow: 0 16rpx 36rpx rgba(42, 55, 45, 0.08);
 }
-.stat-card-empty {
+.stat-accent {
+  height: 6rpx;
   width: 100%;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+.stat-card-inner {
+  padding: 24rpx 20rpx 26rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.stat-card-empty {
+  min-width: 100%;
+}
+.stat-icon {
+  font-size: 36rpx;
+  margin-bottom: 14rpx;
+  line-height: 1;
 }
 .stat-count {
   font-size: 52rpx;
@@ -367,7 +427,7 @@ onShow(() => {
 .stat-label {
   font-size: 24rpx;
   color: #657269;
-  margin-top: 14rpx;
+  margin-top: 10rpx;
 }
 .expiring-item {
   background: #fff7e7;
