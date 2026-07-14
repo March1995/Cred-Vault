@@ -1,8 +1,13 @@
 <template>
   <view class="home-page">
     <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="app-header-side"></view>
       <text class="app-header-title">Cred-Vault</text>
-      <ScanButton />
+      <view class="app-header-actions">
+        <view class="settings-btn" @tap="goToSettings">
+          <view class="settings-icon"></view>
+        </view>
+      </view>
     </view>
     <view class="hero">
       <view class="hero-copy">
@@ -64,7 +69,7 @@
     </view>
 
     <view class="nav-bar-slot">
-      <BottomNav />
+      <BottomNav active="home" />
     </view>
   </view>
 </template>
@@ -76,7 +81,6 @@ import { useCardsStore } from '@/store/cards'
 import { useAuthStore } from '@/store/auth'
 import { CardType } from '@/models/card'
 import CardItem from '@/components/CardItem.vue'
-import ScanButton from '@/components/ScanButton.vue'
 import BottomNav from '@/components/BottomNav.vue'
 
 const cardsStore = useCardsStore()
@@ -145,6 +149,10 @@ function goToDetail(id: string) {
   uni.navigateTo({ url: `/pages/card-detail/index?id=${id}` })
 }
 
+function goToSettings() {
+  uni.navigateTo({ url: '/pages/settings/index' })
+}
+
 onShow(() => {
   if (!authStore.isUnlocked) {
     uni.redirectTo({ url: '/pages/unlock/index' })
@@ -169,18 +177,58 @@ onShow(() => {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding-left: 32rpx;
+  padding-left: 24rpx;
   padding-right: 24rpx;
-  padding-bottom: 12rpx;
   min-height: 88rpx;
   background: rgba(244, 239, 229, 0.92);
   backdrop-filter: blur(8px);
 }
+.app-header-side {
+  width: 64rpx;
+  flex-shrink: 0;
+}
 .app-header-title {
+  flex: 1;
+  text-align: center;
   font-size: 30rpx;
   font-weight: 800;
   letter-spacing: 1rpx;
   color: #17231d;
+}
+.app-header-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16rpx;
+  flex-shrink: 0;
+}
+.settings-btn {
+  position: relative;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(20rpx) saturate(180%);
+  -webkit-backdrop-filter: blur(20rpx) saturate(180%);
+  border: 1rpx solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    inset 0 1rpx 0 0 rgba(255, 255, 255, 0.6),
+    0 6rpx 18rpx rgba(18, 35, 27, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease;
+}
+.settings-btn:active {
+  opacity: 0.65;
+}
+.settings-icon {
+  width: 36rpx;
+  height: 36rpx;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317231d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
 }
 .hero {
   position: relative;

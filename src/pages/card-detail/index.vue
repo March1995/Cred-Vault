@@ -1,10 +1,9 @@
 <template>
   <view class="detail-page" v-if="card">
     <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="app-header-left">
-        <text class="back-btn" @tap="goBack">‹</text>
-        <text class="app-header-title">卡片详情</text>
-      </view>
+      <text class="back-btn" @tap="goBack">‹</text>
+      <text class="app-header-title">卡片详情</text>
+      <view class="app-header-side"></view>
     </view>
 
     <view class="header">
@@ -225,18 +224,12 @@ function goBack() {
   justify-content: space-between;
   padding-left: 24rpx;
   padding-right: 24rpx;
-  padding-bottom: 12rpx;
   min-height: 88rpx;
   background: rgba(244, 239, 229, 0.92);
   backdrop-filter: blur(8px);
 }
-.app-header-left {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8rpx;
-}
 .back-btn {
+  flex-shrink: 0;
   width: 56rpx;
   height: 56rpx;
   line-height: 50rpx;
@@ -245,7 +238,13 @@ function goBack() {
   font-weight: 600;
   color: #17231d;
 }
+.app-header-side {
+  width: 56rpx;
+  flex-shrink: 0;
+}
 .app-header-title {
+  flex: 1;
+  text-align: center;
   font-size: 30rpx;
   font-weight: 800;
   letter-spacing: 1rpx;

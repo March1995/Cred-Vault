@@ -1,12 +1,11 @@
 <template>
   <view class="settings-page">
     <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="back-btn" @tap="goBack">
+        <view class="back-icon"></view>
+      </view>
       <text class="app-header-title">设置</text>
-    </view>
-
-    <view class="page-intro">
-      <text class="eyebrow">Preferences</text>
-      <text class="page-title">设置</text>
+      <view class="app-header-side"></view>
     </view>
 
     <view class="settings-group">
@@ -22,7 +21,10 @@
       <view class="setting-item">
         <text class="setting-label">OCR 引擎</text>
         <picker :range="ocrEngineNames" @change="onOCREngineChange">
-          <text class="setting-value">{{ currentOCREngine }}</text>
+          <view class="setting-picker">
+            <text class="setting-value">{{ currentOCREngine }}</text>
+            <text class="setting-picker-arrow">&#x25BC;</text>
+          </view>
         </picker>
       </view>
       <view v-if="currentOCREngine !== '本地引擎'" class="setting-item">
@@ -158,6 +160,15 @@ function lockApp() {
   authStore.lock()
   uni.redirectTo({ url: '/pages/unlock/index' })
 }
+
+function goBack() {
+  const pages = getCurrentPages()
+  if (pages.length > 1) {
+    uni.navigateBack()
+  } else {
+    uni.redirectTo({ url: '/pages/home/index' })
+  }
+}
 </script>
 
 <style scoped>
@@ -177,36 +188,53 @@ function lockApp() {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding-left: 32rpx;
+  padding-left: 24rpx;
   padding-right: 24rpx;
-  padding-bottom: 12rpx;
   min-height: 88rpx;
+  margin-bottom: 24rpx;
   background: rgba(244, 239, 229, 0.92);
   backdrop-filter: blur(8px);
 }
+.app-header-side {
+  width: 64rpx;
+  flex-shrink: 0;
+}
+.back-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(20rpx) saturate(180%);
+  -webkit-backdrop-filter: blur(20rpx) saturate(180%);
+  border: 1rpx solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    inset 0 1rpx 0 0 rgba(255, 255, 255, 0.6),
+    0 6rpx 18rpx rgba(18, 35, 27, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease;
+}
+.back-btn:active {
+  opacity: 0.65;
+}
+.back-icon {
+  width: 32rpx;
+  height: 32rpx;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317231d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
 .app-header-title {
+  flex: 1;
+  text-align: center;
   font-size: 30rpx;
   font-weight: 800;
   letter-spacing: 1rpx;
   color: #17231d;
-}
-.page-intro {
-  padding: 32rpx 32rpx 22rpx;
-  display: flex;
-  flex-direction: column;
-}
-.eyebrow {
-  font-size: 20rpx;
-  font-weight: 700;
-  color: #7c5f25;
-  text-transform: uppercase;
-  margin-bottom: 10rpx;
-}
-.page-title {
-  font-size: 52rpx;
-  font-weight: 800;
-  line-height: 1.1;
-  color: #12231b;
 }
 .settings-group {
   background: rgba(255, 255, 255, 0.78);
@@ -241,10 +269,24 @@ function lockApp() {
   font-weight: 600;
   color: #17231d;
 }
+.setting-picker {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10rpx;
+  padding: 10rpx 18rpx;
+  background: rgba(36, 78, 63, 0.08);
+  border: 1rpx solid rgba(36, 78, 63, 0.14);
+  border-radius: 999rpx;
+}
 .setting-value {
   font-size: 26rpx;
   font-weight: 700;
   color: #244e3f;
+}
+.setting-picker-arrow {
+  font-size: 18rpx;
+  color: #6f8579;
 }
 .setting-arrow {
   font-size: 32rpx;

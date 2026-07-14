@@ -1,22 +1,35 @@
 <template>
   <view class="edit-page">
     <view class="app-header" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="app-header-left">
+      <view class="app-header-side">
         <text v-if="canGoBack" class="back-btn" @tap="goBack">‹</text>
-        <text class="app-header-title">{{ editId ? '编辑卡片' : '添加卡片' }}</text>
       </view>
+      <text class="app-header-title">{{ editId ? '编辑卡片' : '添加卡片' }}</text>
+      <view class="app-header-side"></view>
     </view>
 
-    <view class="page-intro">
-      <text class="eyebrow">{{ editId ? 'Edit Credential' : 'New Credential' }}</text>
-      <text class="page-title">{{ editId ? '编辑卡片' : '添加卡片' }}</text>
+    <!-- Image Upload (auto OCR) -->
+    <view class="form-section">
+      <view class="section-heading-row">
+        <text class="section-title">证件照片预览</text>
+        <text v-if="ocrProcessing" class="ocr-status">识别中...</text>
+        <text v-else-if="ocrHint" class="ocr-status ocr-status-done">{{ ocrHint }}</text>
+      </view>
+      <ImageUploader
+        :images="imageList"
+        :maxCount="9"
+        :namedSlots="cardImageSlots"
+        @add="onImageAdd"
+        @remove="onImageRemove"
+        @preview="onImagePreview"
+      />
     </view>
 
     <!-- Type Picker -->
     <view class="form-section">
       <text class="section-title">卡片类型</text>
       <picker :range="typeLabels" @change="onTypeChange">
-        <view class="picker-value">
+        <view class="picker-value picker-value-block">
           <text>{{ currentTypeLabel }}</text>
           <text class="picker-arrow">&#x25BC;</text>
         </view>
@@ -55,7 +68,7 @@
       </view>
       <view class="form-row">
         <text class="form-label">到期日期</text>
-        <picker mode="date" @change="onExpiryChange" :value="form.expiryDate || ''">
+        <picker class="form-picker" mode="date" @change="onExpiryChange" :value="form.expiryDate || ''">
           <view class="picker-value">
             <text :class="form.expiryDate ? '' : 'placeholder'">
               {{ form.expiryDate || '选择日期' }}
@@ -96,6 +109,7 @@
         <text class="form-label">{{ field.label }}</text>
         <picker
           v-if="field.type === 'select' && field.options"
+          class="form-picker"
           :range="field.options"
           @change="(e: any) => typeFieldValues[field.key] = field.options![e.detail.value]"
         >
@@ -136,18 +150,6 @@
       </view>
     </view>
 
-    <!-- Image Upload -->
-    <view class="form-section">
-      <text class="section-title">照片</text>
-      <ImageUploader
-        :images="imageList"
-        :maxCount="9"
-        @add="onImageAdd"
-        @remove="onImageRemove"
-        @preview="onImagePreview"
-      />
-    </view>
-
     <!-- Save Button -->
     <view class="actions">
       <button class="save-btn" @tap="save">保存</button>
@@ -173,10 +175,13 @@ import { useCardsStore } from '@/store/cards'
 import { CardType, type Card, type CardImage } from '@/models/card'
 import { getFieldDefinitions } from '@/config/card-schemas'
 import { shouldWarnField } from '@/services/sensitive'
+import { useOCR } from '@/composables/useOCR'
 import ImageUploader from '@/components/ImageUploader.vue'
 import BottomNav from '@/components/BottomNav.vue'
 
 const store = useCardsStore()
+const { recognize, isProcessing: ocrProcessing } = useOCR()
+const ocrHint = ref('')
 
 const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 0
 
@@ -198,6 +203,11 @@ const tagInput = ref('')
 const typeFieldValues = ref<Record<string, string>>({})
 const extraFields = ref<{ key: string; value: string; isSensitive: boolean }[]>([])
 const imageList = ref<CardImage[]>([])
+
+const cardImageSlots = [
+  { label: '正面', title: '扫描正面', subtitle: '点击拍摄或上传图片' },
+  { label: '反面', title: '扫描反面', subtitle: '上传后将自动识别卡号等信息' },
+]
 
 // Warning modal state
 const showWarning = ref(false)
@@ -270,6 +280,36 @@ function checkSensitive(fieldKey: string) {
 
 function onImageAdd(img: CardImage) {
   imageList.value.push(img)
+  void runOCR(img)
+}
+
+const BASIC_FIELD_KEYS = ['name', 'issuer', 'number', 'expiryDate'] as const
+
+async function runOCR(img: CardImage) {
+  ocrHint.value = ''
+  const result = await recognize(img.data)
+  if (!result || !result.fields.length) {
+    ocrHint.value = '未识别到字段'
+    return
+  }
+
+  let filled = 0
+  for (const field of result.fields) {
+    if ((BASIC_FIELD_KEYS as readonly string[]).includes(field.key)) {
+      const key = field.key as (typeof BASIC_FIELD_KEYS)[number]
+      if (!form.value[key]) {
+        form.value[key] = field.value
+        filled++
+      }
+    } else if (typeFields.value.some((f) => f.key === field.key)) {
+      if (!typeFieldValues.value[field.key]) {
+        typeFieldValues.value[field.key] = field.value
+        filled++
+      }
+    }
+  }
+
+  ocrHint.value = filled > 0 ? `已自动填入 ${filled} 项` : '识别完成,无新增字段'
 }
 
 function onImageRemove(index: number) {
@@ -421,16 +461,14 @@ function goBack() {
   justify-content: space-between;
   padding-left: 24rpx;
   padding-right: 24rpx;
-  padding-bottom: 12rpx;
   min-height: 88rpx;
+  margin-bottom: 24rpx;
   background: rgba(244, 239, 229, 0.92);
   backdrop-filter: blur(8px);
 }
-.app-header-left {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8rpx;
+.app-header-side {
+  width: 56rpx;
+  flex-shrink: 0;
 }
 .back-btn {
   width: 56rpx;
@@ -442,28 +480,12 @@ function goBack() {
   color: #17231d;
 }
 .app-header-title {
+  flex: 1;
+  text-align: center;
   font-size: 30rpx;
   font-weight: 800;
   letter-spacing: 1rpx;
   color: #17231d;
-}
-.page-intro {
-  padding: 32rpx 32rpx 22rpx;
-  display: flex;
-  flex-direction: column;
-}
-.eyebrow {
-  font-size: 20rpx;
-  font-weight: 700;
-  color: #7c5f25;
-  text-transform: uppercase;
-  margin-bottom: 10rpx;
-}
-.page-title {
-  font-size: 52rpx;
-  font-weight: 800;
-  line-height: 1.1;
-  color: #12231b;
 }
 .form-section {
   background: rgba(255, 255, 255, 0.78);
@@ -481,6 +503,24 @@ function goBack() {
   text-transform: uppercase;
   letter-spacing: 1rpx;
   margin-bottom: 14rpx;
+}
+.section-heading-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+.section-heading-row .section-title {
+  margin-bottom: 0;
+}
+.ocr-status {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #b75e2b;
+}
+.ocr-status-done {
+  color: #244e3f;
 }
 .form-row {
   display: flex;
@@ -505,17 +545,31 @@ function goBack() {
   color: #17231d;
   text-align: right;
 }
+.form-picker {
+  flex: 1;
+  min-width: 0;
+}
 .picker-value {
   display: flex;
   flex-direction: row;
   align-items: center;
+  justify-content: flex-end;
+  gap: 8rpx;
+  padding: 12rpx 20rpx;
+  background: rgba(244, 239, 229, 0.6);
+  border: 1rpx solid rgba(33, 54, 44, 0.08);
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  color: #17231d;
+}
+.picker-value-block {
   justify-content: space-between;
-  padding: 14rpx 0;
+  margin-top: 12rpx;
 }
 .picker-arrow {
-  font-size: 20rpx;
+  font-size: 18rpx;
   color: #99a59c;
-  margin-left: 8rpx;
+  flex-shrink: 0;
 }
 .placeholder {
   color: #b6bcb3;
